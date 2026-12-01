@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SplitBite – Chia tiền đặt đơn nhóm</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#fff7ed;--card:#fff;--tx:#1f2937;--mut:#6b7280;--pri:#ea580c;--pri2:#fed7aa;--bd:#e5e7eb;--ok:#16a34a;--inp:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120e;--card:#241d17;--tx:#f3f4f6;--mut:#9ca3af;--pri:#fb923c;--pri2:#43200b;--bd:#3a3028;--ok:#4ade80;--inp:#1b1511}}
+:root[data-theme="dark"]{--bg:#17120e;--card:#241d17;--tx:#f3f4f6;--mut:#9ca3af;--pri:#fb923c;--pri2:#43200b;--bd:#3a3028;--ok:#4ade80;--inp:#1b1511}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 0}h1 span{color:var(--pri)}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.grow{flex:1;min-width:0}.pr{width:110px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--inp);color:var(--tx);font:inherit}
+input:focus,select:focus{outline:2px solid var(--pri);border-color:transparent}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+.btn{background:var(--pri);color:#fff;padding:11px 14px;font-weight:600}
+.btn.alt{background:var(--pri2);color:var(--pri)}
+.ic{background:transparent;color:var(--mut);width:34px;height:34px;flex:none}
+.link{background:none;color:var(--pri);padding:4px 0;font-weight:600}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);margin-top:10px}.chk input{width:auto}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum b{display:block;font-size:18px}.sum small{color:var(--mut)}
+.ok{color:var(--ok)}
+.res{display:flex;gap:12px;align-items:flex-start}
+.res.paid{opacity:.55}
+.qr{width:130px;flex:none;background:#fff;border-radius:8px;padding:4px}.qr svg{width:100%;height:auto;display:block}
+.amt{font-size:22px;font-weight:700;color:var(--pri)}
+.det{font-size:13px;color:var(--mut)}
+.hint{font-size:13px;color:var(--mut);padding:10px;border:1px dashed var(--bd);border-radius:10px}
+.paidbtn{margin-top:8px;padding:8px 12px;background:var(--pri2);color:var(--pri);font-weight:600}
+.paid .paidbtn{background:var(--ok);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Split<span>Bite</span> 🍜</h1>
+<p class="sub">Chia tiền đặt đơn nhóm, tạo mã VietQR riêng cho từng người.</p>
+
+<h2>1. Tài khoản nhận tiền</h2>
+<div class="card">
+  <label>Ngân hàng</label>
+  <select id="bank" data-s="bank" style="margin-bottom:8px"></select>
+  <div class="g2">
+    <div><label>Số tài khoản</label><input data-s="acc" inputmode="numeric" placeholder="VD: 0123456789"></div>
+    <div><label>Tên chủ tài khoản</label><input data-s="accName" placeholder="NGUYEN VAN A"></div>
+  </div>
+</div>
+
+<h2>2. Hóa đơn</h2>
+<div class="card">
+  <div class="g3">
+    <div><label>Phí ship</label><input data-s="ship" placeholder="0"></div>
+    <div><label>Phí khác</label><input data-s="fee" placeholder="0"></div>
+    <div><label>Tổng giảm giá</label><input data-s="disc" placeholder="0"></div>
+  </div>
+  <div style="margin-top:8px"><label>Cách chia</label>
+    <select data-s="mode">
+      <option value="prop">Công bằng: giảm giá theo tỷ lệ giá trị món, ship chia đều</option>
+      <option value="eq">Chia đều toàn bộ hóa đơn</option>
+    </select></div>
+  <label class="chk"><input type="checkbox" data-s="round"> Làm tròn lên hàng nghìn</label>
+  <p class="det" style="margin:8px 0 0">Gõ nhanh giá tiền: “45k” = 45.000đ.</p>
+</div>
+
+<h2>3. Thành viên và món ăn</h2>
+<div id="members"></div>
+<div class="bar">
+  <button class="btn" data-act="addm">+ Thêm người</button>
+  <button class="btn alt" data-act="clear">Xóa hết</button>
+</div>
+
+<h2>4. Kết quả</h2>
+<div class="card sum" id="sum"></div>
+<div id="results"></div>
+<div class="bar"><button class="btn" data-act="copy">Sao chép danh sách gửi nhóm chat</button></div>
+<p class="hint" style="margin-top:14px">Dữ liệu được lưu ngay trên thiết bị của bạn. Hãy quét thử mã QR với số tiền nhỏ để kiểm tra trước khi gửi cho cả nhóm.</p>
+</main>
+
+<script>
+const BANKS=[["Vietcombank","970436"],["VietinBank","970415"],["BIDV","970418"],["Agribank","970405"],["MB Bank","970422"],["Techcombank","970407"],["ACB","970416"],["VPBank","970432"],["TPBank","970423"],["Sacombank","970403"],["VIB","970441"],["SHB","970443"],["HDBank","970437"],["OCB","970448"],["MSB","970426"],["SeABank","970440"],["Eximbank","970431"],["LPBank","970449"]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sample=()=>({bank:"970436",acc:"",accName:"",ship:"15k",fee:"3k",disc:"20k",mode:"prop",round:false,
+ members:[{name:"An",paid:false,items:[{n:"Trà sữa",p:"45k"}]},{name:"Bình",paid:false,items:[{n:"Cơm gà",p:"55k"},{n:"Trà đá",p:"5k"}]},{name:"Chi",paid:false,items:[{n:"Bún bò",p:"50k"}]}]});
+let S;
+try{S=JSON.parse(localStorage.getItem("splitbite")||"null")}catch(e){S=null}
+if(!S||!S.members)S=sample();
+const save=()=>{try{localStorage.setItem("splitbite",JSON.stringify(S))}catch(e){}};
+
+function parse(v){v=String(v||"").trim().toLowerCase();
+  if(/^[\d.,]+k$/.test(v))return Math.round(parseFloat(v.slice(0,-1).replace(/\./g,"").replace(",","."))*1000)||0;
+  return parseInt(v.replace(/\D/g,""),10)||0}
+const fmt=n=>n.toLocaleString("vi-VN")+"đ";
+const nd=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9 ]/g,"");
+
+/* VietQR (chuẩn NAPAS 247) */
+const T=(id,v)=>id+String(v.length).padStart(2,"0")+v;
+function crc(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,"0")}
+function vietqr(bin,acc,amt,note){
+  const m=T("00","A000000727")+T("01",T("00",bin)+T("01",acc))+T("02","QRIBFTTA");
+  const p=T("00","01")+T("01",amt?"12":"11")+T("38",m)+T("53","704")+(amt?T("54",String(amt)):"")+T("58","VN")+T("62",T("08",note))+"6304";
+  return p+crc(p)}
+function qrSvg(text){const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+
+function calc(){
+  const ms=S.members,n=ms.length||1;
+  const foods=ms.map(m=>m.items.reduce((a,i)=>a+parse(i.p),0));
+  const F=foods.reduce((a,b)=>a+b,0),ship=parse(S.ship),fee=parse(S.fee),disc=parse(S.disc);
+  return ms.map((m,k)=>{
+    let d,t;
+    if(S.mode==="eq"){d=disc/n;t=(F+ship+fee-disc)/n}
+    else{d=F?disc*foods[k]/F:disc/n;t=foods[k]+ship/n+fee/n-d}
+    t=Math.max(0,t);
+    t=S.round?Math.ceil(t/1000-1e-9)*1000:Math.round(t);
+    return{name:m.name.trim()||"Thành viên "+(k+1),food:foods[k],ship:ship/n+fee/n,d,t,paid:m.paid}})}
+
+function renderMembers(){
+  $("#members").innerHTML=S.members.map((m,k)=>`<div class="card">
+    <div class="row"><input class="grow" data-m="${k}" data-k="name" placeholder="Tên thành viên" value="${esc(m.name)}"><button class="ic" data-act="delm" data-m="${k}" title="Xóa người này">✕</button></div>
+    ${m.items.map((it,i)=>`<div class="row"><input class="grow" data-m="${k}" data-i="${i}" data-k="n" placeholder="Món" value="${esc(it.n)}"><input class="pr" data-m="${k}" data-i="${i}" data-k="p" placeholder="Giá" value="${esc(it.p)}"><button class="ic" data-act="deli" data-m="${k}" data-i="${i}" title="Xóa món">−</button></div>`).join("")}
+    <button class="link" data-act="addi" data-m="${k}">+ Thêm món</button></div>`).join("")}
+
+function renderResults(){
+  const r=calc(),bank=S.bank,acc=(S.acc||"").replace(/\D/g,"");
+  const total=r.reduce((a,x)=>a+x.t,0),got=r.filter(x=>x.paid).reduce((a,x)=>a+x.t,0),un=r.filter(x=>!x.paid);
+  $("#sum").innerHTML=`<div><small>Tổng cần thu</small><b>${fmt(total)}</b></div><div><small>Đã thu</small><b class="ok">${fmt(got)}</b></div><div><small>Còn thiếu</small><b>${fmt(total-got)}</b></div>`;
+  $("#results").innerHTML=r.map((x,k)=>{
+    let qr="";
+    if(!x.paid){qr=acc?`<div class="qr">${qrSvg(vietqr(bank,acc,x.t,("SplitBite "+nd(x.name)).slice(0,25)))}</div>`:`<div class="hint" style="width:130px">Nhập số tài khoản để hiện mã QR</div>`}
+    return `<div class="card res ${x.paid?"paid":""}">${qr}<div class="grow">
+      <b>${esc(x.name)}</b><div class="amt">${fmt(x.t)}</div>
+      <div class="det">Món ${fmt(x.food)} + ship/phí ${fmt(Math.round(x.ship))} − giảm ${fmt(Math.round(x.d))}</div>
+      <button class="paidbtn" data-act="paid" data-m="${k}">${x.paid?"✓ Đã trả":"Đánh dấu đã trả"}</button></div></div>`}).join("")||`<p class="hint">Hãy thêm thành viên ở bước 3.</p>`;
+  return un}
+
+function refresh(){renderResults();save()}
+function init(){
+  $("#bank").innerHTML=BANKS.map(b=>`<option value="${b[1]}">${b[0]}</option>`).join("");
+  document.querySelectorAll("[data-s]").forEach(el=>{const v=S[el.dataset.s];if(el.type==="checkbox")el.checked=!!v;else el.value=v||""});
+  renderMembers();refresh()}
+
+document.addEventListener("input",e=>{
+  const d=e.target.dataset;
+  if(d.s){S[d.s]=e.target.type==="checkbox"?e.target.checked:e.target.value}
+  else if(d.m!==undefined){const m=S.members[d.m];if(d.k==="name")m.name=e.target.value;else m.items[d.i][d.k]=e.target.value}
+  else return;
+  refresh()});
+document.addEventListener("change",e=>{if(e.target.dataset.s==="round"||e.target.dataset.s==="mode"||e.target.dataset.s==="bank"){const d=e.target.dataset;S[d.s]=e.target.type==="checkbox"?e.target.checked:e.target.value;refresh()}});
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,k=+b.dataset.m,i=+b.dataset.i;
+  if(a==="addm")S.members.push({name:"",paid:false,items:[{n:"",p:""}]});
+  else if(a==="delm")S.members.splice(k,1);
+  else if(a==="addi")S.members[k].items.push({n:"",p:""});
+  else if(a==="deli"){S.members[k].items.splice(i,1);if(!S.members[k].items.length)S.members[k].items.push({n:"",p:""})}
+  else if(a==="paid"){S.members[k].paid=!S.members[k].paid;refresh();return}
+  else if(a==="clear"){S.members=[{name:"",paid:false,items:[{n:"",p:""}]}];S.ship=S.fee=S.disc=""}
+  else if(a==="copy"){copyList();return}
+  init()});
+
+function copyList(){
+  const r=calc();
+  const txt="SplitBite – Tiền đơn nhóm\n"+r.map(x=>`- ${x.name}: ${fmt(x.t)}${x.paid?" ✓":""}`).join("\n")+
+    (S.acc?`\n\nChuyển khoản: ${BANKS.find(b=>b[1]===S.bank)[0]} ${S.acc}${S.accName?" – "+S.accName:""}`:"");
+  const done=()=>{const b=document.querySelector('[data-act="copy"]');b.textContent="Đã sao chép ✓";setTimeout(()=>b.textContent="Sao chép danh sách gửi nhóm chat",1800)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fallback(txt,done))}else fallback(txt,done)}
+function fallback(t,cb){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");cb()}catch(e){}a.remove()}
+init();
+</script>
+</body>
+</html>
